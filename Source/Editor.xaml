@@ -1,0 +1,38 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteCraft 1.0.2  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
+<Window.Resources>
+<Style TargetType="Button">
+ <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="12,8"/><Setter Property="Foreground" Value="#184D40"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="#E6EFE9"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="box" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value=".42"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+</Window.Resources>
+<DockPanel>
+<Border DockPanel.Dock="Top" Background="#153F36" Padding="22,14">
+<DockPanel><StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+<Button Name="Once" Content="Review in 5s"/><Button Name="Watch" Content="Live in 5s"/><Button Name="Help" Content="Shortcuts"/><Button Name="Pause" Content="Stop live" IsEnabled="False"/><Button Name="Tray" Content="Tray" Background="#CEF5B2"/><Button Name="ExitApp" Content="Exit"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal"><Image Name="BrandMark" Width="44" Height="44" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="WriteCraft logo"/><TextBlock FontSize="25" FontFamily="Georgia" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Text="WriteCraft"/><TextBlock Foreground="#CAF5AE" Margin="12,4" VerticalAlignment="Center" Text="●  Offline"/></StackPanel>
+</DockPanel></Border>
+<Border DockPanel.Dock="Bottom" Background="#E4EBE5" Padding="22,10"><TextBlock Name="Status" TextWrapping="Wrap" FontSize="13" Text="Ready"/></Border>
+<Border DockPanel.Dock="Top" Padding="22,13,22,0"><TextBlock Name="Live" TextWrapping="Wrap" Text="Ctrl + Alt + W   Review a field       Ctrl + Alt + L   Toggle live checking in the active app"/></Border>
+<Grid Margin="18,14,18,16">
+<Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions>
+<Border Background="White" CornerRadius="12" Padding="14">
+<DockPanel>
+<StackPanel DockPanel.Dock="Top" Orientation="Horizontal"><Button Name="New" Content="New"/><Button Name="Sample" Content="Sample"/><Button Name="Open" Content="Open"/><Button Name="Save" Content="Save"/><Button Name="Undo" Content="Undo"/><Button Name="Copy" Content="Copy"/></StackPanel>
+<TextBlock Name="Source" DockPanel.Dock="Top" Margin="8,12,8,0" FontWeight="SemiBold" Foreground="#4C6D64" Text="Personal draft"/>
+<StackPanel DockPanel.Dock="Bottom">
+<TextBlock Name="Metrics" Margin="8,8" Foreground="#517269"/>
+<WrapPanel><ComboBox Name="StyleChoice" SelectedIndex="0" Padding="8" Margin="3" Width="143">
+<ComboBoxItem>Professional</ComboBoxItem><ComboBoxItem>More concise</ComboBoxItem><ComboBoxItem>Friendly</ComboBoxItem><ComboBoxItem>Fix grammar</ComboBoxItem><ComboBoxItem>Expand</ComboBoxItem>
+</ComboBox><Button Name="Rewrite" Background="#195647" Foreground="White" Content="Rewrite locally"/><Button Name="Apply" Content="Update field" IsEnabled="False"/></WrapPanel>
+</StackPanel>
+<TextBox Name="Draft" FontFamily="Georgia" FontSize="19" Padding="9,14" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" BorderThickness="0" Foreground="#203B34" IsInactiveSelectionHighlightEnabled="True"/>
+</DockPanel></Border>
+<DockPanel Grid.Column="2">
+<TextBlock DockPanel.Dock="Top" Name="Heading" FontSize="21" FontWeight="SemiBold" Margin="4,4,0,12" Text="Suggestions"/>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Cards"/></ScrollViewer>
+</DockPanel>
+</Grid>
+</DockPanel></Window>
+
