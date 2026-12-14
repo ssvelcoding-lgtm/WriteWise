@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "WriteCraft",
+  "version": "1.0.2",
+  "description": "Check plain text locally on the active tab or review a selection in a separate editor.",
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Toggle WriteCraft on this page",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

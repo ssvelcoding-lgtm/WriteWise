@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'">
+<title>WriteCraft • English editor</title><link rel="icon" href="icon32.png"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><strong><img width="36" height="36" src="icon128.png" alt=""> WriteCraft</strong>
+<span class="local">● &nbsp; Offline editor</span><nav><button id="sample">Try sample</button><button id="open">Open .txt</button><input type="file" id="file" accept=".txt,text/plain" hidden><button id="save" class="primary">Save .txt ↓</button></nav></header>
+<main><section>
+<div class="tools"><input id="name" aria-label="Document title" value="Untitled draft" maxlength="90"><button id="undo" disabled>↶ Undo edit</button><button id="copy">Copy</button></div>
+<div class="paper"><div id="mirror" aria-hidden="true"></div><textarea id="editor" aria-label="Writing area" spellcheck="false" autocomplete="off" placeholder="Start writing or paste your draft here…" autofocus></textarea></div>
+<footer><span id="metrics"></span><span id="status" role="status"></span></footer>
+</section>
+<aside><div class="row"><h1>Suggestions</h1><span id="count"></span></div>
+<div id="filters"></div><div id="cards"></div></aside></main>
+<script src="engine.js"></script><script src="ui.js"></script></body></html>
