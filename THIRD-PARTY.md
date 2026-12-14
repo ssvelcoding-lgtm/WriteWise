@@ -1,6 +1,6 @@
 # Offline components
 
-These components are separate from WriteCraft's MIT-licensed source. The portable build includes them locally. No download is performed at runtime.
+These components are separate from WriteWise's MIT-licensed source. The portable build includes them locally. No download is performed at runtime.
 
 | Folder | Upstream | Distribution and source |
 | --- | --- | --- |
