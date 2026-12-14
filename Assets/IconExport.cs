@@ -9,7 +9,7 @@ class IconExport {
     static void Main(){
         int[] sizes={16,20,24,32,40,48,64,96,128,256};
         var frames=new List<byte[]>();
-        using(var original=new Bitmap(@"Assets\WriteCraft-logo.png"))
+        using(var original=new Bitmap(@"Assets\WriteWise-logo.png"))
         using(var source=new Bitmap(original.Width,original.Height,PixelFormat.Format32bppArgb)){
             using(var sourceGraphics=Graphics.FromImage(source))sourceGraphics.DrawImageUnscaled(original,0,0);
             // Only the exterior white margin is excluded by the icon mask.
@@ -42,7 +42,7 @@ class IconExport {
                 }
             }
         }
-        using(var w=new BinaryWriter(File.Create(@"Assets\WriteCraft.ico"))){
+        using(var w=new BinaryWriter(File.Create(@"Assets\WriteWise.ico"))){
             w.Write((short)0);w.Write((short)1);w.Write((short)sizes.Length);
             int start=6+16*sizes.Length;
             for(int i=0;i<sizes.Length;i++){
