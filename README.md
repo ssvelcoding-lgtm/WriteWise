@@ -1,11 +1,13 @@
-# WriteCraft 1.0.2 for Windows x64
+# WriteCraft 1.0.4 for Windows x64
 
 WriteCraft checks US English in an offline desktop editor and in supported applications through Windows UI Automation. Extract the entire portable package to a short path such as C:\Tools\WriteCraft. Double-click WriteCraft.exe. Keep AI, Runtime, LanguageTool-6.6 and Source beside it. The portable package includes the local engines and model. No account, API key, cloud service or installation is required. The executable is unsigned.
 
 ## First use
 
 1. Choose **Sample**. The quick rules run immediately. The first full LanguageTool check can take several seconds. Click a proposed change to locate it. Accept, dismiss or undo. Dismissals last until the next text edit.
-2. For an AI rewrite, select up to 1,200 characters, choose a style and click **Rewrite locally**. Review the editable preview. Close it to discard, or use the new version. The small model can alter meaning, invent details or omit content. Tone is a simple keyword estimate.
+Style suggestions flag wordy phrases. Choose **Humanize this sentence** to compare the original with an editable offline rewrite. **Use this version** applies the sentence. Close the preview to discard it.
+
+2. For an AI rewrite, select up to 1,200 characters, choose a style and click **Rewrite locally**. Choose Humanize for natural, everyday wording. Review the editable preview. Close it to discard, or use the new version. The small model can alter meaning, invent details or omit content. Tone is a simple keyword estimate.
 3. Save a UTF-8 text copy before replacing a draft. No autosave. Full spelling and grammar checks cover drafts up to 12,000 UTF-16 units. Only issues with a proposed fix are displayed.
 4. The close button hides the editor. Double-click the green W and quill icon labeled WriteCraft in the Windows notification area to restore it. Right-click for **Stop live checking** or **Exit**.
 
@@ -47,4 +49,5 @@ Source-only builds require the external folders listed in THIRD-PARTY.md for ful
 ## License
 
 The WriteCraft source is MIT licensed. External software, dictionaries and model weights retain their own terms. See THIRD-PARTY.md for versions, sources and notices.
+
 
