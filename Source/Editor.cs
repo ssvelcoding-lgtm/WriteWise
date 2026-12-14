@@ -13,7 +13,7 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Reflection;
 using Forms=System.Windows.Forms;
-[assembly:AssemblyVersion("1.0.2.0")]
+[assembly:AssemblyVersion("1.0.4.0")]
 [assembly:AssemblyProduct("WriteCraft")]
 partial class Editor {
     Window win;
@@ -61,7 +61,7 @@ partial class Editor {
         On("Undo",UndoEdit);
         On("Rewrite",Rewrite);On("Tray",()=>win.Hide());On("Pause",StopLive);
         On("Help",()=>MessageBox.Show(win,
-          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 1,200 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteCraft 1.0.2"));
+          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 1,200 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteCraft 1.0.4"));
         draft.Loaded+=(s,e)=>{
             var layer=System.Windows.Documents.AdornerLayer.GetAdornerLayer(draft);
             if(layer!=null&&highlights==null){highlights=new Highlights(draft);layer.Add(highlights);Render();}
@@ -167,28 +167,61 @@ partial class Editor {
                 try{Directory.CreateDirectory(Path.GetDirectoryName(dictFile));File.AppendAllText(dictFile,x.Old+Environment.NewLine);dictionary.Add(x.Old);Render();}
                 catch{Status("Could not save your dictionary.");}
             }));
+            if(x.Kind=="Style")actions.Children.Add(Btn("Humanize this sentence",()=>HumanizeSentence(x)));
             box.Children.Add(actions);
             cards.Children.Add(new Border{Background=Brushes.White,CornerRadius=new CornerRadius(10),Padding=new Thickness(11),Margin=new Thickness(0,0,6,10),Child=box});
         }
     }
-    async void Rewrite(){
+    static readonly Regex SentenceBreak=new Regex(@"(?:[!?]+|(?<!\bMr)(?<!\bMs)(?<!\bDr)(?<!\bMrs)(?<!\be\.g)(?<!\bi\.e)\.)(?:[""”’)]*)(?=\s|$)|\r\n|[\r\n]", RegexOptions.IgnoreCase);
+    internal static Tuple<int,int> SentenceSpan(string text,int position){
+        int start=0,end=text.Length;
+        foreach(Match boundary in SentenceBreak.Matches(text)){
+            int next=boundary.Index+boundary.Length;
+            if(next<=position){start=next;continue;}
+            end=next;break;
+        }
+        while(start<end&&char.IsWhiteSpace(text[start]))start++;
+        while(end>start&&char.IsWhiteSpace(text[end-1]))end--;
+        return Tuple.Create(start,end-start);
+    }
+    void HumanizeSentence(Edit issue){
+        if(working)return;
+        var span=SentenceSpan(draft.Text,issue.Start);
+        string sentence=draft.Text.Substring(span.Item1,span.Item2);
+        string instruction="Rewrite this sentence in natural everyday English. Where appropriate, use '"+issue.Fix+"' for '"+issue.Old+"'. Preserve the writer's viewpoint and certainty";
+        RewriteRange(span.Item1,sentence,instruction,true);
+    }
+    void Rewrite(){
         if(working)return;
         int start=draft.SelectionLength==0?0:draft.SelectionStart;
         string text=draft.SelectionLength==0?draft.Text:draft.SelectedText;
+
+        var selectedStyle=(ComboBoxItem)Get<ComboBox>("StyleChoice").SelectedItem;
+        string style=(string)selectedStyle.Tag;
+        RewriteRange(start,text,style,false);
+    }
+    async void RewriteRange(int start,string text,string style,bool sentenceReview){
+        if(working)return;
         if(text.Length>1200||string.IsNullOrWhiteSpace(text)){Status("Select 1 to 1,200 characters to rewrite.");return;}
         int id=version;
-        var choices=new[]{"Rewrite in a professional tone","Make this shorter","Rewrite in a friendly tone","Correct grammar and spelling","Expand slightly without adding facts"};
-        string style=choices[Get<ComboBox>("StyleChoice").SelectedIndex];
         working=true;Buttons();Get<Button>("Rewrite").Content="Writing…";
         try{
             string result=await Task.Run(()=>Engine.Rewrite(text,style));
             if(id!=version){Status("Draft changed. Rewrite discarded.");return;}
             var panel=new DockPanel{Margin=new Thickness(16)};
-            var preview=new Window{Owner=win,Icon=win.Icon,Title="Review local AI output",Width=590,Height=440,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=panel};
+            var preview=new Window{Owner=win,Icon=win.Icon,Title=sentenceReview?"Review sentence rewrite":"Review local AI output",Width=590,Height=440,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=panel};
             var accept=Btn("Use this version",()=>preview.DialogResult=true);
             DockPanel.SetDock(accept,Dock.Bottom);panel.Children.Add(accept);
             var note=Line("Check for changed meaning or missing details. Close to discard.",14,"#475E55");
             DockPanel.SetDock(note,Dock.Top);panel.Children.Add(note);
+            if(sentenceReview){
+                var original=new TextBox{Text=text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,MaxHeight=95,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(8)};
+                var label=Line("Original sentence",14,"#475E55");
+                DockPanel.SetDock(label,Dock.Top);panel.Children.Add(label);
+                DockPanel.SetDock(original,Dock.Top);panel.Children.Add(original);
+                var revised=Line("Suggested rewrite",14,"#475E55");
+                DockPanel.SetDock(revised,Dock.Top);panel.Children.Add(revised);
+            }
             var output=new TextBox{Text=result,TextWrapping=TextWrapping.Wrap,AcceptsReturn=true,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(10),FontSize=16};
             panel.Children.Add(output);
             if(preview.ShowDialog()==true&&id==version){draft.Select(start,text.Length);ReplaceSelection(output.Text);}
@@ -196,6 +229,7 @@ partial class Editor {
         finally{working=false;Get<Button>("Rewrite").Content="Rewrite locally";Buttons();}
     }
 }
+
 
 
 

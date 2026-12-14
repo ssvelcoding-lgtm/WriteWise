@@ -56,6 +56,18 @@ partial class Editor {
             var rewrite=Engine.Rewrite("She go home now.","Correct grammar");
             Assert(rewrite.Length>3&&!rewrite.Contains("<|"),"AI");
             File.AppendAllText(log,"PASS Local model: "+rewrite+"\n");
+            string paragraph="First sentence. Dr. Lee needs 2.5 hours in order to finish. Last sentence.";
+            var styleIssue=Engine.Quick(paragraph).Single(x=>x.Kind=="Style");
+            var span=SentenceSpan(paragraph,styleIssue.Start);
+            string original=paragraph.Substring(span.Item1,span.Item2);
+            Assert(original=="Dr. Lee needs 2.5 hours in order to finish.","Sentence boundaries");
+            string revised=Engine.Rewrite(original,"Use natural English and replace in order to with to");
+            Assert(revised.Length>0,"Sentence rewrite");
+            ui.Load(paragraph,null);
+            ui.draft.Select(span.Item1,span.Item2);ui.ReplaceSelection(revised);
+            Assert(ui.draft.Text=="First sentence. "+revised+" Last sentence.","Scoped replacement");
+            ui.UndoEdit();Assert(ui.draft.Text==paragraph,"Undo sentence");
+            File.AppendAllText(log,"PASS Style check, sentence range, local rewrite, scoped replacement and undo\n");
             Integration(log);CrossTest(log,ui);
             File.AppendAllText(log,"PASS All tests\n");
         }catch(Exception e){File.AppendAllText(log,e.ToString());Environment.ExitCode=1;}

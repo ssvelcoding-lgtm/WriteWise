@@ -65,21 +65,26 @@ static class Engine {
     static readonly Dictionary<string,string> words=new Dictionary<string,string>{
         {"teh","the"},{"recieved","received"},{"recieve","receive"},{"definately","definitely"},
         {"we is","we are"},{"they is","they are"},{"he don't knows","he doesn't know"},
-        {"to wrote","to write"},{"a update","an update"},{"the the","the"},{"in order to","to"},
+        {"to wrote","to write"},{"a update","an update"},{"the the","the"}
+    };
+    static readonly Dictionary<string,string> stylePhrases=new Dictionary<string,string>{
+        {"with regard to","about"},{"for the purpose of","for"},{"in close proximity to","near"},
+        {"in order to","to"},
         {"at this point in time","now"},{"due to the fact that","because"},{"prior to","before"},
         {"a large number of","many"},{"in the event that","if"},{"on a daily basis","daily"},
         {"take into consideration","consider"},{"make a decision","decide"},{"each and every","each"}
     };
-    static readonly Regex patterns=new Regex(@"\b(?:"+string.Join("|",words.Keys)+@")\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    static readonly Regex patterns=new Regex(@"\b(?:"+string.Join("|",words.Keys.Concat(stylePhrases.Keys))+@")\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     public static List<Edit> Quick(string text){
         var list=new List<Edit>();
         foreach(Match m in patterns.Matches(text)){
-            string replacement=words[m.Value.ToLowerInvariant()];
+            string key=m.Value.ToLowerInvariant(),replacement;
+            bool isStyle=stylePhrases.TryGetValue(key,out replacement);
+            if(!isStyle)replacement=words[key];
             if(m.Value==m.Value.ToUpperInvariant())replacement=replacement.ToUpperInvariant();
             else if(char.IsUpper(m.Value[0]))replacement=char.ToUpperInvariant(replacement[0])+replacement.Substring(1);
-            bool shortForm=m.Length>replacement.Length+3;
             list.Add(new Edit{Start=m.Index,End=m.Index+m.Length,Old=m.Value,Fix=replacement,
-                Kind=shortForm?"Clarity":"Usage",Why=shortForm?"Consider this shorter expression.":"Check the spelling or verb form here."});
+                Kind=isStyle?"Style":"Usage",Why=isStyle?"This phrase has a shorter everyday equivalent. Check that it fits your meaning.":"Check the spelling or verb form here."});
             if(list.Count>=60)break;
         }
         return list;
