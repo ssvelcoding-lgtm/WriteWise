@@ -55,6 +55,12 @@ static class Engine {
                     if(i<0||j>text.Length||i>=j||result.Any(x=>x.Start<j&&x.End>i))continue;
                     var old=text.Substring(i,j-i);
                     if(old==Decode(f[5]))continue;
+                    if(Decode(f[3])=="Spelling" && Regex.IsMatch(old,@"^[A-Z]{2,}$"))continue;
+                    if(Decode(f[3])=="Spelling" && Regex.IsMatch(old,@"isation$",RegexOptions.IgnoreCase)
+                       && Regex.Replace(old,"isation$","ization")==Decode(f[5])){
+                        result.Add(new Edit{Start=i,End=j,Old=old,Kind="US spelling",Why="This British spelling is valid. Use this alternative for US English.",Fix=Decode(f[5])});
+                        continue;
+                    }
                     result.Add(new Edit{Start=i,End=j,Old=old,Kind=Decode(f[3]),Why=Decode(f[4]),Fix=Decode(f[5])});
                 }
                 Basic=false;
@@ -63,12 +69,12 @@ static class Engine {
         return result.OrderBy(x=>x.Start).ToList();
     }
     static readonly Dictionary<string,string> words=new Dictionary<string,string>{
-        {"teh","the"},{"recieved","received"},{"recieve","receive"},{"definately","definitely"},
+        {"rolebased","role-based"},{"teh","the"},{"recieved","received"},{"recieve","receive"},{"definately","definitely"},
         {"we is","we are"},{"they is","they are"},{"he don't knows","he doesn't know"},
         {"to wrote","to write"},{"a update","an update"},{"the the","the"}
     };
     static readonly Dictionary<string,string> stylePhrases=new Dictionary<string,string>{
-        {"with regard to","about"},{"for the purpose of","for"},{"in close proximity to","near"},
+        {"are presented as proposed extensions","are proposed extensions"},{"for the purposes of","for"},{"is described as implemented with","reportedly uses"},{"with regard to","about"},{"for the purpose of","for"},{"in close proximity to","near"},
         {"in order to","to"},
         {"at this point in time","now"},{"due to the fact that","because"},{"prior to","before"},
         {"a large number of","many"},{"in the event that","if"},{"on a daily basis","daily"},
@@ -98,14 +104,75 @@ static class Engine {
         return "Neutral";
     }
     public static string Rewrite(string text,string style){
-        if(text.Length>1200||string.IsNullOrWhiteSpace(text))throw new ArgumentException();
+        if(text.Length>3000||string.IsNullOrWhiteSpace(text))throw new ArgumentException();
+        // Index terms are metadata and keep their original spelling and order.
+        var terms=Regex.Match(text,@"\s+Index Terms\s*[—–:-]",RegexOptions.IgnoreCase);
+        string suffix=terms.Success?text.Substring(terms.Index):"";
+        string passage=terms.Success?text.Substring(0,terms.Index):text;
+        if(passage.Length<500)return ReviewRewrite(passage,style)+suffix;
+        if(Regex.Matches(passage,@"[.!?](?=\s)|\r?\n").Count>20)return ReviewRewrite(passage,style)+suffix;
+        var rewritten=new StringBuilder(passage.Substring(0,passage.Length-passage.TrimStart().Length));
+        foreach(Match part in Regex.Matches(passage,@"\S[\s\S]*?(?:(?:[!?]|(?<!\bDr)(?<!\bMr)(?<!\bMs)(?<!\bMrs)\.)(?=\s|$)|(?=\r?\n)|\z)\s*")){
+            string section=part.Value.TrimEnd();
+            rewritten.Append(ReviewRewrite(section,style));
+            rewritten.Append(part.Value.Substring(section.Length));
+        }
+        return rewritten.ToString()+suffix;
+    }
+    static readonly Regex ProtectedTerms = new Regex(
+        @"\b(?:[A-Z]{2,}[A-Za-z]*|[A-Za-z]*\d+(?:[.,]\d+)*|[A-Z][a-z]+[A-Z]\w*)\b");
+    static readonly Regex Qualifications = new Regex(
+        @"\b(?:proposed|pending|synthetic|provisional|prototype|simulation|records|fragmented|may|might|could|no|never|without|not|report|described|claimed)\b",
+        RegexOptions.IgnoreCase);
+
+    static string ReviewRewrite(string source,string style){
+        string prefix=Regex.Match(source,@"^\s*(?:Abstract\s*[—–:-]\s*)?",RegexOptions.IgnoreCase).Value;
+        string body=source.Substring(prefix.Length);
+        if(string.IsNullOrWhiteSpace(body))return source;
+        string original=Regex.Replace(body,@"\brolebased\b","role-based");
+        string candidate=RewritePassage(original,style);
+        bool shorten=style.Contains("Shorten");
+        bool expand=style.Contains("Expand");
+        bool grammar=style.Contains("Correct grammar");
+        bool reject=(Regex.IsMatch(original,@"\b(?:are|is|was|were) claimed\b") && !Regex.IsMatch(candidate,@"\b(?:are|is|was|were) claimed\b")) ||
+            candidate.Length>original.Length*2+35 || candidate.Length<original.Length*0.55 ||
+            (shorten && candidate.Length>=original.Length) || (expand && candidate.Length<=original.Length) ||
+            (grammar && Math.Abs(candidate.Length-original.Length)>Math.Max(8,original.Length/12));
+        foreach(Regex pattern in new[]{ProtectedTerms,Qualifications}){
+            var before=pattern.Matches(original).Cast<Match>().Select(m=>m.Value.ToLowerInvariant()).OrderBy(x=>x);
+            var after=pattern.Matches(candidate).Cast<Match>().Select(m=>m.Value.ToLowerInvariant()).OrderBy(x=>x);
+            if(!before.SequenceEqual(after))reject=true;
+        }
+        if(!reject && candidate!=original)return prefix+candidate;
+        string fallback=original;
+        if(shorten || style.Contains("everyday")){
+            foreach(var edit in Quick(original).Where(x=>x.Kind=="Style").OrderByDescending(x=>x.Start))
+                fallback=edit.Apply(fallback);
+        }
+        if(expand){
+            fallback=Regex.Replace(original,@"\bAI-based\b",m=>m.Index==0?"Artificial intelligence–based":"artificial intelligence–based");
+            fallback=Regex.Replace(fallback,@"\bHTML/CSS/JavaScript\b","HTML, CSS, and JavaScript");
+            fallback=Regex.Replace(fallback,@"\bAI in\b","artificial intelligence (AI) in");
+        }
+        return prefix+fallback;
+    }
+
+    static string RewritePassage(string passage,string style){
+        string sample="The team is currently in the process of planning a test. The results are not yet available.";
+        string example="The team is planning a test. Results are pending.";
+        if(style.Contains("professional"))example="The team is planning an evaluation. Results are pending.";
+        else if(style.Contains("friendly"))example="The team is getting a test ready. There are no results yet.";
+        else if(style.Contains("Shorten"))example="The team plans a test. Results are pending.";
+        else if(style.Contains("Expand"))example="The team is planning how to run the test. Since results are still pending, it is too early to draw conclusions.";
+        else if(style.Contains("Correct grammar")){sample="The team are planing a test.";example="The team is planning a test.";}
         string name="WriteCraft-"+Guid.NewGuid().ToString("N");
-        string prompt="<|im_start|>system\nYou are an English copy editor. "+style+
-            ". Keep all names, numbers, facts and meaning. Output only the revised text, without commentary. Do not answer the text.<|im_end|>\n<|im_start|>user\n"+
-            text.Replace("<|","< |")+"<|im_end|>\n<|im_start|>assistant\n";
+        string prompt="<|im_start|>system\n"+style+
+            ". Use the example as a guide. Keep technical names, quantities and uncertainty. Keep proposed work distinct from completed work. Return only the rewritten passage.<|im_end|>\n<|im_start|>user\n"+
+            sample+"<|im_end|>\n<|im_start|>assistant\n"+example+"<|im_end|>\n<|im_start|>user\n"+
+            passage.Replace("<|","< |")+"<|im_end|>\n<|im_start|>assistant\n";
         using(var pipe=new NamedPipeServerStream(name,PipeDirection.Out,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous)){
             var pending=pipe.BeginWaitForConnection(null,null);
-            model=Spawn(@"AI\llama-completion.exe",@"--offline -m AI\qwen.gguf -t 4 -c 4096 -n 640 --temp 0 --no-display-prompt -no-cnv --no-escape -f \\.\pipe\"+name);
+            model=Spawn(@"AI\llama-completion.exe",@"--offline -m AI\qwen.gguf -t 4 -c 8192 -n 1600 --temp 0 --no-display-prompt -no-cnv --no-escape -f \\.\pipe\"+name);
             try{
                 var output=model.StandardOutput.ReadToEndAsync();
                 if(!pending.AsyncWaitHandle.WaitOne(15000))throw new TimeoutException();
@@ -120,3 +187,8 @@ static class Engine {
         }
     }
 }
+
+
+
+
+

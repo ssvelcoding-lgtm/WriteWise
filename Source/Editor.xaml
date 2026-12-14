@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteCraft 1.0.4  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteCraft 1.0.5  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="12,8"/><Setter Property="Foreground" Value="#184D40"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="#E6EFE9"/>
@@ -25,7 +25,7 @@
 <TextBlock Name="Metrics" Margin="8,8" Foreground="#517269"/>
 <WrapPanel><ComboBox Name="StyleChoice" SelectedIndex="0" Padding="8" Margin="3" Width="143">
 <ComboBoxItem Tag="Rewrite in a professional tone">Professional</ComboBoxItem>
-<ComboBoxItem Tag="Make this shorter">More concise</ComboBoxItem>
+<ComboBoxItem Tag="Shorten the passage by removing unnecessary wording and repeated ideas">More concise</ComboBoxItem>
 <ComboBoxItem Tag="Rewrite in a friendly tone">Friendly</ComboBoxItem>
 <ComboBoxItem Tag="Correct grammar and spelling">Fix grammar</ComboBoxItem>
 <ComboBoxItem Tag="Expand slightly without adding facts">Expand</ComboBoxItem>
@@ -40,5 +40,6 @@
 </DockPanel>
 </Grid>
 </DockPanel></Window>
+
 
 

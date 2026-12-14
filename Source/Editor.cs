@@ -13,7 +13,7 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Reflection;
 using Forms=System.Windows.Forms;
-[assembly:AssemblyVersion("1.0.4.0")]
+[assembly:AssemblyVersion("1.0.5.0")]
 [assembly:AssemblyProduct("WriteCraft")]
 partial class Editor {
     Window win;
@@ -61,7 +61,7 @@ partial class Editor {
         On("Undo",UndoEdit);
         On("Rewrite",Rewrite);On("Tray",()=>win.Hide());On("Pause",StopLive);
         On("Help",()=>MessageBox.Show(win,
-          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 1,200 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteCraft 1.0.4"));
+          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteCraft 1.0.5"));
         draft.Loaded+=(s,e)=>{
             var layer=System.Windows.Documents.AdornerLayer.GetAdornerLayer(draft);
             if(layer!=null&&highlights==null){highlights=new Highlights(draft);layer.Add(highlights);Render();}
@@ -202,7 +202,7 @@ partial class Editor {
     }
     async void RewriteRange(int start,string text,string style,bool sentenceReview){
         if(working)return;
-        if(text.Length>1200||string.IsNullOrWhiteSpace(text)){Status("Select 1 to 1,200 characters to rewrite.");return;}
+        if(text.Length>3000||string.IsNullOrWhiteSpace(text)){Status("Select 1 to 3,000 characters to rewrite.");return;}
         int id=version;
         working=true;Buttons();Get<Button>("Rewrite").Content="Writing…";
         try{
@@ -229,6 +229,7 @@ partial class Editor {
         finally{working=false;Get<Button>("Rewrite").Content="Rewrite locally";Buttons();}
     }
 }
+
 
 
 
