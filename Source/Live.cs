@@ -67,13 +67,13 @@ partial class Editor {
     }
     void Notify(string message){
         Status(message);
-        if(!win.IsActive&&tray!=null)tray.ShowBalloonTip(2500,"WriteCraft",message,System.Windows.Forms.ToolTipIcon.Info);
+        if(!win.IsActive&&tray!=null)tray.ShowBalloonTip(2500,"WriteWise",message,System.Windows.Forms.ToolTipIcon.Info);
     }
     async void Inspect(IntPtr w){
         int token=++epoch;HideBadge();seen=null;
         var snapshot=await Task.Run(()=>Target.Read(w,false));
         if(token!=epoch)return;
-        if(snapshot==null){Show();Notify("No supported text found. Select a shorter passage or paste into WriteCraft.");return;}
+        if(snapshot==null){Show();Notify("No supported text found. Select a shorter passage or paste into WriteWise.");return;}
         Review(snapshot);
     }
     void Review(Target t){
@@ -84,7 +84,7 @@ partial class Editor {
             int pid=Target.Owner(w);
             if(pid==Process.GetCurrentProcess().Id){Status("Use Ctrl + Alt + L while the other application has focus.");return;}
             var p=Process.GetProcessById(pid);
-            Show();if(MessageBox.Show(win,"Check focused text fields in "+p.ProcessName+" while you type? This includes other windows of this process. Sensitive fields may be mislabeled. Use only in trusted writing apps.\n\nUse Stop live in the editor or tray to stop checking.","WriteCraft • Enable live checking",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            Show();if(MessageBox.Show(win,"Check focused text fields in "+p.ProcessName+" while you type? This includes other windows of this process. Sensitive fields may be mislabeled. Use only in trusted writing apps.\n\nUse Stop live in the editor or tray to stop checking.","WriteWise • Enable live checking",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             if(p.HasExited)return;win.Hide();
             allowed=p;epoch++;Label("Live","●   Live in "+p.ProcessName+"   ·   Stop live here or from the tray menu.");
             Get<Button>("Pause").IsEnabled=true;timer.Start();
@@ -103,7 +103,7 @@ partial class Editor {
     }
     void Display(Target t,int count,Rect[] marks){
         if(badge==null){
-            badge=Floating();badge.Title="WriteCraft live review";badge.Width=145;badge.Height=44;
+            badge=Floating();badge.Title="WriteWise live review";badge.Width=145;badge.Height=44;
             review=Btn("Review",()=>{if(seen!=null)Review(seen);});
             var content=new StackPanel{Orientation=Orientation.Horizontal};
             var mark=new Image{Source=win.Icon,Width=23,Height=23,Margin=new Thickness(0,0,6,0)};

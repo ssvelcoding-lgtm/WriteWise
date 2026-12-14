@@ -25,7 +25,7 @@ partial class Editor {
         if(args.Contains("--fixture")){Fixture();return;}
         if(args.Contains("--test")){Test();return;}
         using(var mutex=new Mutex(false,@"Local\WriteCraft.Desktop.1.0.1")){
-            try{if(!mutex.WaitOne(0)){MessageBox.Show("WriteCraft is already running. Press Ctrl + Alt + E or double-click its tray icon.");return;}}catch(AbandonedMutexException){}
+            try{if(!mutex.WaitOne(0)){MessageBox.Show("WriteWise is already running. Press Ctrl + Alt + E or double-click its tray icon.");return;}}catch(AbandonedMutexException){}
             try{var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};new Editor().Run();}finally{Engine.Close();}
         }
     }
@@ -77,7 +77,7 @@ partial class Editor {
         var field=new TextBox{Text="We is ready."};
         var password=new PasswordBox();
         var stack=new StackPanel();stack.Children.Add(field);stack.Children.Add(password);
-        var host=new Window{Title="WriteCraft test fixture",ShowActivated=false,ShowInTaskbar=false,Width=300,Height=130,Content=stack};
+        var host=new Window{Title="WriteWise test fixture",ShowActivated=false,ShowInTaskbar=false,Width=300,Height=130,Content=stack};
         host.Show();
         IntPtr h=new WindowInteropHelper(host).Handle;
         int pid=Process.GetCurrentProcess().Id;

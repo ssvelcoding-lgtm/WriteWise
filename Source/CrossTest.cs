@@ -16,7 +16,7 @@ partial class Editor {
         var panel=new StackPanel();
         panel.Children.Add(input);
         panel.Children.Add(new PasswordBox());
-        var h=new Window{ShowActivated=false,ShowInTaskbar=false,Content=panel,Width=350,Height=155,Title="WriteCraft isolated test"};
+        var h=new Window{ShowActivated=false,ShowInTaskbar=false,Content=panel,Width=350,Height=155,Title="WriteWise isolated test"};
         var close=new DispatcherTimer{Interval=TimeSpan.FromSeconds(25)};
         close.Tick+=(s,e)=>h.Close();close.Start();
         h.Loaded+=(s,e)=>{
@@ -25,7 +25,7 @@ partial class Editor {
         new Application().Run(h);
     }
     static void CrossTest(string log,Editor ui){
-        var si=new ProcessStartInfo(Path.Combine(Engine.Root,"WriteCraft.exe"),"--fixture"){
+        var si=new ProcessStartInfo(Path.Combine(Engine.Root,"WriteWise.exe"),"--fixture"){
             UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
         using(var proc=Process.Start(si)){
             try{

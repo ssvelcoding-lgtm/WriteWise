@@ -14,7 +14,7 @@ using System.Windows.Threading;
 using System.Reflection;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyVersion("1.0.5.0")]
-[assembly:AssemblyProduct("WriteCraft")]
+[assembly:AssemblyProduct("WriteWise")]
 partial class Editor {
     Window win;
     TextBox draft;
@@ -23,7 +23,7 @@ partial class Editor {
     Forms.NotifyIcon tray;
     System.Drawing.Icon trayIcon;
     static System.Drawing.Icon LoadTrayIcon(){
-        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("WriteCraft.ico"))
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("WriteWise.ico"))
         using(var icon=new System.Drawing.Icon(stream,Forms.SystemInformation.SmallIconSize))
             return (System.Drawing.Icon)icon.Clone();
     }
@@ -40,11 +40,11 @@ partial class Editor {
     void On(string name,Action fn){Get<Button>(name).Click+=(s,e)=>fn();}
     void Label(string name,string text){Get<TextBlock>(name).Text=text;}
     void Status(string text){Label("Status",text);}
-    bool Confirm(string text){return MessageBox.Show(win,text,"WriteCraft",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
+    bool Confirm(string text){return MessageBox.Show(win,text,"WriteWise",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
     bool Discard(){return draft.Text==baseline||Confirm("Discard the current unsaved draft?");}
     public Editor(){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Editor.xaml"))win=(Window)XamlReader.Load(stream);
-        using(var logo=Assembly.GetExecutingAssembly().GetManifestResourceStream("WriteCraft.png")){
+        using(var logo=Assembly.GetExecutingAssembly().GetManifestResourceStream("WriteWise.png")){
             var image=System.Windows.Media.Imaging.BitmapFrame.Create(logo,
                 System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
                 System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
@@ -61,7 +61,7 @@ partial class Editor {
         On("Undo",UndoEdit);
         On("Rewrite",Rewrite);On("Tray",()=>win.Hide());On("Pause",StopLive);
         On("Help",()=>MessageBox.Show(win,
-          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteCraft 1.0.5"));
+          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteWise 1.0.5"));
         draft.Loaded+=(s,e)=>{
             var layer=System.Windows.Documents.AdornerLayer.GetAdornerLayer(draft);
             if(layer!=null&&highlights==null){highlights=new Highlights(draft);layer.Add(highlights);Render();}
@@ -75,9 +75,9 @@ partial class Editor {
     }
     void Run(){
         trayIcon=LoadTrayIcon();
-        tray=new Forms.NotifyIcon{Icon=trayIcon,Text="WriteCraft • Offline editor",Visible=true};
+        tray=new Forms.NotifyIcon{Icon=trayIcon,Text="WriteWise • Offline editor",Visible=true};
         var menu=new Forms.ContextMenuStrip();
-        menu.Items.Add("Open WriteCraft",null,(s,e)=>Show());
+        menu.Items.Add("Open WriteWise",null,(s,e)=>Show());
         menu.Items.Add("Review in 5 seconds",null,(s,e)=>Schedule(false));
         menu.Items.Add("Enable live in 5 seconds",null,(s,e)=>Schedule(true));
         menu.Items.Add("Stop live checking",null,(s,e)=>StopLive());
@@ -136,7 +136,7 @@ partial class Editor {
         var list=await Task.Run(()=>id==version?Engine.Check(text):null);
         if(version!=id||list==null)return;
         current=list;Render();Buttons();
-        Status(Engine.Basic?"Basic checks only. Verify Runtime and LanguageTool-6.6 are beside WriteCraft.exe.":"Checked locally   ·   LanguageTool + WriteCraft   ·   Click a suggestion to locate it.");
+        Status(Engine.Basic?"Basic checks only. Verify Runtime and LanguageTool-6.6 are beside WriteWise.exe.":"Checked locally   ·   LanguageTool + WriteWise   ·   Click a suggestion to locate it.");
     }
     static Brush Color(string hex){return (Brush)new BrushConverter().ConvertFromString(hex);}
     static TextBlock Line(string text,int size,string color){

@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteCraft 1.0.5  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteWise 1.0.5  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="12,8"/><Setter Property="Foreground" Value="#184D40"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="#E6EFE9"/>
@@ -11,7 +11,7 @@
 <DockPanel><StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
 <Button Name="Once" Content="Review in 5s"/><Button Name="Watch" Content="Live in 5s"/><Button Name="Help" Content="Shortcuts"/><Button Name="Pause" Content="Stop live" IsEnabled="False"/><Button Name="Tray" Content="Tray" Background="#CEF5B2"/><Button Name="ExitApp" Content="Exit"/>
 </StackPanel>
-<StackPanel Orientation="Horizontal"><Image Name="BrandMark" Width="44" Height="44" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="WriteCraft logo"/><TextBlock FontSize="25" FontFamily="Georgia" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Text="WriteCraft"/><TextBlock Foreground="#CAF5AE" Margin="12,4" VerticalAlignment="Center" Text="●  Offline"/></StackPanel>
+<StackPanel Orientation="Horizontal"><Image Name="BrandMark" Width="44" Height="44" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="WriteWise logo"/><TextBlock FontSize="25" FontFamily="Georgia" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Text="WriteWise"/><TextBlock Foreground="#CAF5AE" Margin="12,4" VerticalAlignment="Center" Text="●  Offline"/></StackPanel>
 </DockPanel></Border>
 <Border DockPanel.Dock="Bottom" Background="#E4EBE5" Padding="22,10"><TextBlock Name="Status" TextWrapping="Wrap" FontSize="13" Text="Ready"/></Border>
 <Border DockPanel.Dock="Top" Padding="22,13,22,0"><TextBlock Name="Live" TextWrapping="Wrap" Text="Ctrl + Alt + W   Review a field       Ctrl + Alt + L   Toggle live checking in the active app"/></Border>

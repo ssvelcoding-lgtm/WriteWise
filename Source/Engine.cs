@@ -165,7 +165,7 @@ static class Engine {
         else if(style.Contains("Shorten"))example="The team plans a test. Results are pending.";
         else if(style.Contains("Expand"))example="The team is planning how to run the test. Since results are still pending, it is too early to draw conclusions.";
         else if(style.Contains("Correct grammar")){sample="The team are planing a test.";example="The team is planning a test.";}
-        string name="WriteCraft-"+Guid.NewGuid().ToString("N");
+        string name="WriteWise-"+Guid.NewGuid().ToString("N");
         string prompt="<|im_start|>system\n"+style+
             ". Use the example as a guide. Keep technical names, quantities and uncertainty. Keep proposed work distinct from completed work. Return only the rewritten passage.<|im_end|>\n<|im_start|>user\n"+
             sample+"<|im_end|>\n<|im_start|>assistant\n"+example+"<|im_end|>\n<|im_start|>user\n"+
