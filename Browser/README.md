@@ -1,4 +1,4 @@
-# WriteCraft 1.0 browser companion
+# WriteWise 1.0 browser companion
 
 An independent, offline English proofreading prototype. MIT licensed. No build, account, server, model download or API key required.
 

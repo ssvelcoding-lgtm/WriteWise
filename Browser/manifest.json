@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "WriteCraft",
+  "name": "WriteWise",
   "version": "1.0.2",
   "description": "Check plain text locally on the active tab or review a selection in a separate editor.",
   "permissions": [
@@ -10,7 +10,7 @@
     "scripting"
   ],
   "action": {
-    "default_title": "Toggle WriteCraft on this page",
+    "default_title": "Toggle WriteWise on this page",
     "default_icon": {
       "16": "icon16.png",
       "32": "icon32.png",

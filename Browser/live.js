@@ -1,5 +1,5 @@
 (()=>{
-  if(globalThis.stopWriteCraft){ globalThis.stopWriteCraft();return; }
+  if(globalThis.stopWriteWise){ globalThis.stopWriteWise();return; }
   const host=document.createElement('div');
   host.style.cssText='all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483647';
   const root=host.attachShadow({mode:'closed'});
@@ -12,9 +12,9 @@
     clearTimeout(timer);host.remove();
     document.removeEventListener('focusin',focus,true);
     document.removeEventListener('input',change,true);
-    delete globalThis.stopWriteCraft;
+    delete globalThis.stopWriteWise;
   }
-  globalThis.stopWriteCraft=stop;
+  globalThis.stopWriteWise=stop;
   function button(label,fn){
     const b=document.createElement('button');b.textContent=label;
     b.onmousedown=e=>e.preventDefault();b.onclick=fn;return b;
@@ -37,7 +37,7 @@
     timer=setTimeout(render,300);
   }
   function render(){
-    panel.replaceChildren(button('Stop',stop),' WriteCraft · On this page');
+    panel.replaceChildren(button('Stop',stop),' WriteWise · On this page');
     const p=document.createElement('p');panel.append(p);
     const t=field;
     if(!eligible(t)){p.textContent='Focus a plain text field to check it.';return;}

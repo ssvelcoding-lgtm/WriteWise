@@ -1,6 +1,6 @@
 chrome.runtime.onInstalled.addListener(()=>{
   chrome.contextMenus.removeAll(()=>chrome.contextMenus.create({
-    id:"check",title:"Review selection in WriteCraft",contexts:["selection"]
+    id:"check",title:"Review selection in WriteWise",contexts:["selection"]
   }));
 });
 chrome.action.onClicked.addListener(async tab=>{
