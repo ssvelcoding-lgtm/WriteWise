@@ -13,7 +13,7 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Reflection;
 using Forms=System.Windows.Forms;
-[assembly:AssemblyVersion("1.0.5.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
 [assembly:AssemblyProduct("WriteWise")]
 partial class Editor {
     Window win;
@@ -52,6 +52,7 @@ partial class Editor {
             win.Icon=image;
             Get<Image>("BrandMark").Source=image;
         }
+        Get<ComboBox>("StyleChoice").SelectionChanged+=(s,e)=>Get<ComboBox>("Intensity").Visibility=Get<ComboBox>("StyleChoice").SelectedIndex==5?Visibility.Visible:Visibility.Collapsed;
         draft=Get<TextBox>("Draft");cards=Get<StackPanel>("Cards");
         try{if(File.Exists(dictFile))dictionary.UnionWith(File.ReadAllLines(dictFile));}catch{}
         On("ExitApp",()=>{if(Discard()){quitting=true;win.Close();}});On("Once",()=>Schedule(false));On("Watch",()=>Schedule(true));
@@ -61,7 +62,7 @@ partial class Editor {
         On("Undo",UndoEdit);
         On("Rewrite",Rewrite);On("Tray",()=>win.Hide());On("Pause",StopLive);
         On("Help",()=>MessageBox.Show(win,
-          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteWise 1.0.5"));
+          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteWise 1.1.0"));
         draft.Loaded+=(s,e)=>{
             var layer=System.Windows.Documents.AdornerLayer.GetAdornerLayer(draft);
             if(layer!=null&&highlights==null){highlights=new Highlights(draft);layer.Add(highlights);Render();}
@@ -204,19 +205,24 @@ partial class Editor {
         if(working)return;
         if(text.Length>3000||string.IsNullOrWhiteSpace(text)){Status("Select 1 to 3,000 characters to rewrite.");return;}
         int id=version;
+        if(style.Contains("everyday")){
+            string[] levels={"Light edit. Keep sentence order and change only awkward wording","Use natural verbs and vary sentence length. Break up dense sentences and explain actions directly","Restructure each line substantially. Prefer active voice, shorter sentences and concrete verbs. Avoid jargon where a plain expression fits"};
+            style+=". "+levels[Get<ComboBox>("Intensity").SelectedIndex];
+        }
+        Status("Rewriting offline with Nemotron 3 Nano 4B…");
         working=true;Buttons();Get<Button>("Rewrite").Content="Writing…";
         try{
             string result=await Task.Run(()=>Engine.Rewrite(text,style));
             if(id!=version){Status("Draft changed. Rewrite discarded.");return;}
             var panel=new DockPanel{Margin=new Thickness(16)};
-            var preview=new Window{Owner=win,Icon=win.Icon,Title=sentenceReview?"Review sentence rewrite":"Review local AI output",Width=590,Height=440,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=panel};
+            var preview=new Window{Owner=win,Icon=win.Icon,Title=sentenceReview?"Review sentence rewrite":"Review local AI output",Width=720,Height=570,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=panel};
             var accept=Btn("Use this version",()=>preview.DialogResult=true);
             DockPanel.SetDock(accept,Dock.Bottom);panel.Children.Add(accept);
-            var note=Line("Check for changed meaning or missing details. Close to discard.",14,"#475E55");
+            var note=Line(result==text?"No reliable change found. You can edit the text below.":"Check for changed meaning or missing details. Close to discard.",14,"#475E55");
             DockPanel.SetDock(note,Dock.Top);panel.Children.Add(note);
-            if(sentenceReview){
-                var original=new TextBox{Text=text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,MaxHeight=95,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(8)};
-                var label=Line("Original sentence",14,"#475E55");
+            {
+                var original=new TextBox{Text=text,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,MaxHeight=160,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(8)};
+                var label=Line(sentenceReview?"Original sentence":"Original passage",14,"#475E55");
                 DockPanel.SetDock(label,Dock.Top);panel.Children.Add(label);
                 DockPanel.SetDock(original,Dock.Top);panel.Children.Add(original);
                 var revised=Line("Suggested rewrite",14,"#475E55");
@@ -224,11 +230,16 @@ partial class Editor {
             }
             var output=new TextBox{Text=result,TextWrapping=TextWrapping.Wrap,AcceptsReturn=true,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(10),FontSize=16};
             panel.Children.Add(output);
+            Status("Review ready · Nemotron 3 Nano 4B · Offline");
             if(preview.ShowDialog()==true&&id==version){draft.Select(start,text.Length);ReplaceSelection(output.Text);}
-        }catch{Status("Local rewrite failed. Verify the AI folder and try a shorter selection.");}
+        }catch(FileNotFoundException){Status("Missing Nemotron model. See THIRD-PARTY.md for the file to place in AI.");}
+        catch(InvalidDataException){Status("Model checksum mismatch. Replace the Nemotron file before trying again.");}
+        catch{Status("Local rewrite failed. Verify the AI folder and try a shorter selection.");}
         finally{working=false;Get<Button>("Rewrite").Content="Rewrite locally";Buttons();}
     }
 }
+
+
 
 
 

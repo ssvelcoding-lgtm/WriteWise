@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteWise 1.0.5  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteWise 1.1.0  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="12,8"/><Setter Property="Foreground" Value="#184D40"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="#E6EFE9"/>
@@ -30,7 +30,7 @@
 <ComboBoxItem Tag="Correct grammar and spelling">Fix grammar</ComboBoxItem>
 <ComboBoxItem Tag="Expand slightly without adding facts">Expand</ComboBoxItem>
 <ComboBoxItem Tag="Rewrite in natural, everyday English. Use simple words and direct sentences. Keep the writer's voice, point of view and level of certainty">Humanize</ComboBoxItem>
-</ComboBox><Button Name="Rewrite" Background="#195647" Foreground="White" Content="Rewrite locally"/><Button Name="Apply" Content="Update field" IsEnabled="False"/></WrapPanel>
+</ComboBox><ComboBox Name="Intensity" Visibility="Collapsed" ToolTip="Humanize strength" AutomationProperties.Name="Humanize strength" SelectedIndex="1" Margin="3" Padding="8" Width="112"><ComboBoxItem>Light</ComboBoxItem><ComboBoxItem>Balanced</ComboBoxItem><ComboBoxItem>Strong</ComboBoxItem></ComboBox><Button Name="Rewrite" Background="#195647" Foreground="White" Content="Rewrite locally"/><Button Name="Apply" Content="Update field" IsEnabled="False"/></WrapPanel>
 </StackPanel>
 <TextBox Name="Draft" FontFamily="Georgia" FontSize="19" Padding="9,14" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" BorderThickness="0" Foreground="#203B34" IsInactiveSelectionHighlightEnabled="True"/>
 </DockPanel></Border>
@@ -40,6 +40,7 @@
 </DockPanel>
 </Grid>
 </DockPanel></Window>
+
 
 
 
