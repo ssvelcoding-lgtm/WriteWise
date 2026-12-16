@@ -1,13 +1,19 @@
-# WriteWise 1.0.5 for Windows x64
+# WriteWise 1.1.0 for Windows x64
 
 WriteWise checks US English in an offline desktop editor and in supported applications through Windows UI Automation. Extract the entire portable package to a short path such as C:\Tools\WriteWise. Double-click WriteWise.exe. Keep AI, Runtime, LanguageTool-6.6 and Source beside it. The portable package includes the local engines and model. No account, API key, cloud service or installation is required. The executable is unsigned.
+
+## Offline rewriting in 1.1.0
+
+WriteWise uses NVIDIA Nemotron 3 Nano 4B through llama.cpp on the CPU. When upgrading from 1.0.5, install the new GGUF file in AI as described in [THIRD-PARTY.md](THIRD-PARTY.md). The old Qwen file cannot replace it. GitHub source archives exclude the model and runtime binaries. Setup requires obtaining these files once. The editor never downloads them.
+
+The first rewrite checks the model checksum. Each batch includes up to ten sentences with their surrounding context. WriteWise compares numbers, acronyms, bracketed references and common qualifiers. When those checks fail, it keeps the source sentence and may apply local corrections. The original and proposed text appear together. Review the wording and attribution before applying. A conservative result can look similar across modes. These checks cannot guarantee factual accuracy.
 
 ## First use
 
 1. Choose **Sample**. The quick rules run immediately. The first full LanguageTool check can take several seconds. Click a proposed change to locate it. Accept, dismiss or undo. Dismissals last until the next text edit.
 Style suggestions flag wordy phrases. Choose **Humanize this sentence** to compare the original with an editable offline rewrite. **Use this version** applies the sentence. Close the preview to discard it.
 
-2. For an AI rewrite, select up to 3,000 characters, choose a style and click **Rewrite locally**. Choose Humanize for natural, everyday wording. Review the editable preview. Close it to discard, or use the new version. The small model can alter meaning, invent details or omit content. Tone is a simple keyword estimate.
+2. For an AI rewrite, select up to 3,000 characters, choose a style and click **Rewrite locally**. Choose **Humanize** and select **Light** to keep the sentence order, **Balanced** for clearer everyday wording, or **Strong** to request more restructuring. Review the editable preview. Close it to discard, or use the new version. The model can alter meaning, invent details or omit content. Tone is a simple keyword estimate.
 3. Save a UTF-8 text copy before replacing a draft. No autosave. Full spelling and grammar checks cover drafts up to 12,000 UTF-16 units. Only issues with a proposed fix are displayed.
 4. The close button hides the editor. Double-click the green W and quill icon labeled WriteWise in the Windows notification area to restore it. Right-click for **Stop live checking** or **Exit**.
 
@@ -26,7 +32,7 @@ Compatibility varies. Rich documents, browser canvases, remote desktops, elevate
 ## Privacy
 
 - Enable live mode only for trusted writing applications. WriteWise checks the focused control via accessibility APIs, without a keyboard hook. Password controls and some sensitive labels are excluded. Applications can mislabel fields. Stop checking before handling secrets.
-- Text is processed locally in memory. LanguageTool communicates over redirected process streams. Qwen runs through llama.cpp in offline mode with a random named pipe for prompts. No WriteWise listening service, cloud API or telemetry. Other apps, including the Windows clipboard, may have their own sync features.
+- Text is processed locally in memory. LanguageTool communicates over redirected process streams. Nemotron runs through llama.cpp in offline mode with a random named pipe for prompts. No WriteWise listening service, cloud API or telemetry. Other apps, including the Windows clipboard, may have their own sync features.
 - Learn stores spelling exceptions in %LOCALAPPDATA%\WriteCraft\words.txt. Edit that file with WriteWise closed to remove entries. Saved drafts and clipboard copies are user initiated.
 - The optional Browser folder contains a separate Chromium extension and web editor. See Browser/README.md. Its quick rules are smaller than the desktop engines.
 
@@ -49,6 +55,7 @@ Source-only builds require the external folders listed in THIRD-PARTY.md for ful
 ## License
 
 The WriteWise source is MIT licensed. External software, dictionaries and model weights retain their own terms. See THIRD-PARTY.md for versions, sources and notices.
+
 
 
 
