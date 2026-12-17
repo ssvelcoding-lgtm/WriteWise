@@ -1,12 +1,20 @@
-# WriteWise 1.1.0 for Windows x64
+# WriteWise 1.2.0 for Windows x64
 
 WriteWise checks US English in an offline desktop editor and in supported applications through Windows UI Automation. Extract the entire portable package to a short path such as C:\Tools\WriteWise. Double-click WriteWise.exe. Keep AI, Runtime, LanguageTool-6.6 and Source beside it. The portable package includes the local engines and model. No account, API key, cloud service or installation is required. The executable is unsigned.
 
-## Offline rewriting in 1.1.0
+## Contextual checks and priorities
+
+After about 1.5 seconds of inactivity, AI sentence check sends the edited sentence to a local Nemotron process through redirected streams. It suggests changes for spelling, missing words and incomplete sentences. The first sentence is checked after a multiline paste into a blank editor. For a whole paragraph use Fix grammar and Rewrite locally. AI checks are limited to 5–280 characters with two English words and skip some sensitive patterns. Ambiguous greetings can use a local rule. Review names, intent and facts before accepting. No suggestion automatically edits another app.
+
+The same option applies to supported fields in confirmed live mode. The model can retain up to four recent checks in memory before restarting and releases idle resources after about 90–100 seconds. Starting a new draft resets its context. Avoid sensitive text. Switch off AI sentence check to use rule checks alone. Manual rewriting remains available.
+
+Learn priorities adjusts the order of suggestions based on accepts and dismissals. Reset clears category scores. Only bounded numeric scores and toggle states are saved in %LOCALAPPDATA%\WriteCraft\preferences-v120.txt. This does not retrain the model or save draft text. The separate spelling dictionary is unchanged.
+
+## Offline rewriting in 1.2.0
 
 WriteWise uses NVIDIA Nemotron 3 Nano 4B through llama.cpp on the CPU. When upgrading from 1.0.5, install the new GGUF file in AI as described in [THIRD-PARTY.md](THIRD-PARTY.md). The old Qwen file cannot replace it. GitHub source archives exclude the model and runtime binaries. Setup requires obtaining these files once. The editor never downloads them.
 
-The first rewrite checks the model checksum. Each batch includes up to ten sentences with their surrounding context. WriteWise compares numbers, acronyms, bracketed references and common qualifiers. When those checks fail, it keeps the source sentence and may apply local corrections. The original and proposed text appear together. Review the wording and attribution before applying. A conservative result can look similar across modes. These checks cannot guarantee factual accuracy.
+The last preview is reused in memory for the same text and mode until the draft changes or the app exits. Dense enumerations use local editing rules outside grammar mode. Strong also keeps negative research claims out of generation and restructures long lists and compound introductions. The first rewrite checks the model checksum. Each batch includes up to ten sentences with their surrounding context. WriteWise compares numbers, acronyms, bracketed references and common qualifiers. When those checks fail, it keeps the source sentence and may apply local corrections. The original and proposed text appear together. Review the wording and attribution before applying. A conservative result can look similar across modes. These checks cannot guarantee factual accuracy.
 
 ## First use
 
@@ -23,7 +31,7 @@ Style suggestions flag wordy phrases. Choose **Humanize this sentence** to compa
 
 **Live in 5s** lets you switch to another app the same way. Confirm the process name. Focus a supported field and pause typing. A green review button appears near the field. Click it for the full editor. Underlines depend on the app reporting accurate text positions. The live permission applies to focused fields in that process, including its other windows. Use **Stop live** to turn it off. This permission is not retained across sessions.
 
-When Windows allows global shortcuts, Ctrl+Alt+W reviews once, Ctrl+Alt+L starts or stops live mode, and Ctrl+Alt+E opens WriteWise. If registration fails, the editor reports the affected keys. When the default set is busy WriteWise tries Ctrl+Alt+Shift with W, L and E. Check the shortcut strip in the editor. The timed buttons and notification menu work independently of shortcut registration.
+Ctrl+Alt+W reviews a field, Ctrl+Alt+L toggles live checking, and Ctrl+Alt+E opens the editor. Each conflict is handled separately. WriteWise tries adding Shift, then Ctrl+Alt or Ctrl+Shift with F8 (review), F9 (live), or F10 (editor). The shortcut strip shows the actual keys. Open **Shortcuts** to retry unavailable registrations. Windows error 5 indicates access was denied. The timer and tray controls work independently.
 
 **Update field** asks before replacing an entire writable plain edit field. WriteWise checks its current value against the original. Avoid editing the target during an update. If verification fails, inspect the original before copying back. Notepad plain text documents with a writable RichEdit value are supported. For selections and other documents, use **Copy**, then paste in the original app. Only plain text is transferred.
 
@@ -55,6 +63,10 @@ Source-only builds require the external folders listed in THIRD-PARTY.md for ful
 ## License
 
 The WriteWise source is MIT licensed. External software, dictionaries and model weights retain their own terms. See THIRD-PARTY.md for versions, sources and notices.
+
+
+
+
 
 
 
