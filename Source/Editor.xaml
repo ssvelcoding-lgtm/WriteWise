@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteWise 1.1.0  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="WriteWise 1.2.0  •  Offline English editor" Width="1060" Height="695" MinWidth="875" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#F3F5F1" FontFamily="Segoe UI" FontSize="14" Foreground="#193A32">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="12,8"/><Setter Property="Foreground" Value="#184D40"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="#E6EFE9"/>
@@ -36,10 +36,21 @@
 </DockPanel></Border>
 <DockPanel Grid.Column="2">
 <TextBlock DockPanel.Dock="Top" Name="Heading" FontSize="21" FontWeight="SemiBold" Margin="4,4,0,12" Text="Suggestions"/>
+<Border DockPanel.Dock="Top" Background="#E3EEE8" CornerRadius="9" Padding="10" Margin="0,0,6,10">
+<StackPanel>
+<CheckBox Name="Contextual" Content="AI sentence check" FontWeight="SemiBold" ToolTip="Check the edited sentence after a pause, including in live mode."/>
+<TextBlock Name="AiStatus" Foreground="#36594D" FontSize="12" TextWrapping="Wrap" Margin="19,3,0,6"/>
+<DockPanel>
+<Button Name="ResetPrefs" DockPanel.Dock="Right" Content="Reset" FontSize="12" Padding="6,2" ToolTip="Reset suggestion priorities"/>
+<CheckBox Name="LearnPrefs" Content="Learn priorities" VerticalAlignment="Center" ToolTip="Rank categories by accepts and dismissals. Only counts are saved."/>
+</DockPanel></StackPanel></Border>
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Cards"/></ScrollViewer>
 </DockPanel>
 </Grid>
 </DockPanel></Window>
+
+
+
 
 
 

@@ -13,7 +13,7 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Reflection;
 using Forms=System.Windows.Forms;
-[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
 [assembly:AssemblyProduct("WriteWise")]
 partial class Editor {
     Window win;
@@ -61,17 +61,17 @@ partial class Editor {
         On("Open",Open);On("Save",Save);On("Copy",Copy);On("Apply",Update);
         On("Undo",UndoEdit);
         On("Rewrite",Rewrite);On("Tray",()=>win.Hide());On("Pause",StopLive);
-        On("Help",()=>MessageBox.Show(win,
-          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\nCtrl + Alt + W    Review selection or field once.\nCtrl + Alt + L    Toggle live checks for that process.\nCtrl + Alt + E    Show this editor.\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteWise 1.1.0"));
+        On("Help",()=>{RegisterMissing();MessageBox.Show(win,
+          "Use Review in 5s or Live in 5s, then focus a field in a different app within five seconds. For live mode, confirm the displayed process name.\n\n"+ShortcutText("\n")+"\n\nLive mode checks supported focused fields while you type. Click the floating badge to review. Stop live before entering sensitive text. Marked password controls are skipped.\n\nUpdate field replaces an unchanged plain edit field after confirmation. For documents and selections use Copy and paste manually. Save a draft before switching.\n\nAutomatic AI checks the edited sentence after a pause. For pasted paragraphs it starts with the first sentence. Learn priorities ranks categories using local counters. Reset clears these counters.\n\nSelect up to 3,000 characters for a local rewrite. Review names, facts and numbers before accepting. Tone is a keyword estimate.\n\nClosing hides to the tray. Right-click the tray icon to exit.","WriteWise 1.2.0");});
         draft.Loaded+=(s,e)=>{
             var layer=System.Windows.Documents.AdornerLayer.GetAdornerLayer(draft);
             if(layer!=null&&highlights==null){highlights=new Highlights(draft);layer.Add(highlights);Render();}
         };
-        draft.TextChanged+=(s,e)=>Changed();
-        delay.Tick+=(s,e)=>{delay.Stop();Check();};
+        InitAssistant();draft.TextChanged+=(s,e)=>Changed();
+        delay.Tick+=(s,e)=>{delay.Stop();QueueContext(draft.Text);Check();};
         win.Closing+=(s,e)=>{if(!quitting){e.Cancel=true;win.Hide();}};
         win.SourceInitialized+=(s,e)=>Hotkeys();
-        win.Closed+=(s,e)=>{StopLive();if(tray!=null)tray.Dispose();if(trayIcon!=null)trayIcon.Dispose();Engine.Close();};
+        win.Closed+=(s,e)=>{generation++;delay.Stop();StopLive();if(tray!=null)tray.Dispose();if(trayIcon!=null)trayIcon.Dispose();Engine.Close();};
         Changed();
     }
     void Run(){
@@ -88,7 +88,7 @@ partial class Editor {
     }
     void Show(){win.Show();win.WindowState=WindowState.Normal;win.Activate();}
     void Load(string text,Target t){
-        before=after=null;source=t;draft.Text=text;baseline=draft.Text;
+        Engine.ResetContext();priorDraft="";before=after=null;source=t;draft.Text=text;baseline=draft.Text;
         draft.IsUndoEnabled=false;draft.IsUndoEnabled=true;
         Label("Source",t==null?"Personal draft":t.App+(t.Selection?"   /   Selection · copy back":t.Writable?"   /   Plain field":"   /   Document · copy back"));
         Changed();draft.Focus();
@@ -123,10 +123,10 @@ partial class Editor {
         Get<Button>("Rewrite").IsEnabled=!working&&draft.Text.Length>0;
         Get<Button>("Undo").IsEnabled=draft.CanUndo||before!=null;
     }
-    void Changed(){
+    void Changed(){Engine.ClearRewrite();
         version++;before=after=null;ignored.Clear();delay.Stop();Buttons();
         string text=draft.Text;
-        Label("Metrics",Regex.Matches(text,@"\S+").Count+" words    ·    "+text.Length+" characters    ·    Tone: "+Engine.Tone(text));
+        TrackChange(text);Label("Metrics",Regex.Matches(text,@"\S+").Count+" words    ·    "+text.Length+" characters    ·    Tone: "+Engine.Tone(text));
         current=text.Length<=12000?Engine.Quick(text):new List<Edit>();Render();
         if(text.Length>12000)Status("Check up to 12,000 characters at once. Split longer drafts to enable proofreading.");
         else if(!string.IsNullOrWhiteSpace(text)){Status("Checking locally…");delay.Start();}
@@ -136,7 +136,7 @@ partial class Editor {
         int id=version;string text=draft.Text;
         var list=await Task.Run(()=>id==version?Engine.Check(text):null);
         if(version!=id||list==null)return;
-        current=list;Render();Buttons();
+        current=Engine.Merge(list,contextualEdit);Render();Buttons();if(working)return;
         Status(Engine.Basic?"Basic checks only. Verify Runtime and LanguageTool-6.6 are beside WriteWise.exe.":"Checked locally   ·   LanguageTool + WriteWise   ·   Click a suggestion to locate it.");
     }
     static Brush Color(string hex){return (Brush)new BrushConverter().ConvertFromString(hex);}
@@ -149,7 +149,7 @@ partial class Editor {
     }
     void Render(){
         cards.Children.Clear();
-        var visible=current.Where(x=>!ignored.Contains(x.Key)&&!(x.Kind=="Spelling"&&dictionary.Contains(x.Old))).ToList();
+        var visible=current.Where(x=>!ignored.Contains(x.Key)&&!(x.Kind=="Spelling"&&dictionary.Contains(x.Old))).OrderByDescending(x=>learning?Score(x.Kind):0).ToList();
         if(highlights!=null){highlights.Items=visible.ToArray();highlights.InvalidateVisual();}
         Label("Heading","Suggestions   "+visible.Count);
         if(visible.Count==0)cards.Children.Add(Line(draft.Text.Length==0?"Start with Sample to explore the editor. For other apps, use the shortcuts above.":"No suggestions to display.",14,"#516A61"));
@@ -162,8 +162,8 @@ partial class Editor {
             diff.MouseLeftButtonUp+=(s,e)=>{draft.Focus();draft.Select(x.Start,x.End-x.Start);draft.ScrollToLine(draft.GetLineIndexFromCharacterIndex(x.Start));};
             box.Children.Add(diff);box.Children.Add(Line(x.Why,13,"#516A61"));
             var actions=new WrapPanel();
-            actions.Children.Add(Btn("Accept",()=>{draft.Select(x.Start,x.End-x.Start);if(draft.SelectedText==x.Old)ReplaceSelection(x.Fix);Buttons();}));
-            actions.Children.Add(Btn("Dismiss",()=>{ignored.Add(x.Key);Render();}));
+            actions.Children.Add(Btn("Accept",()=>{draft.Select(x.Start,x.End-x.Start);if(draft.SelectedText==x.Old){Feedback(x,1);ReplaceSelection(x.Fix);}Buttons();}));
+            actions.Children.Add(Btn("Dismiss",()=>{Feedback(x,-1);ignored.Add(x.Key);Render();}));
             if(x.Kind=="Spelling")actions.Children.Add(Btn("Learn",()=>{
                 try{Directory.CreateDirectory(Path.GetDirectoryName(dictFile));File.AppendAllText(dictFile,x.Old+Environment.NewLine);dictionary.Add(x.Old);Render();}
                 catch{Status("Could not save your dictionary.");}
@@ -210,10 +210,10 @@ partial class Editor {
             style+=". "+levels[Get<ComboBox>("Intensity").SelectedIndex];
         }
         Status("Rewriting offline with Nemotron 3 Nano 4B…");
-        working=true;Buttons();Get<Button>("Rewrite").Content="Writing…";
+        generation++;liveGeneration++;Label("AiStatus","Nemotron · Rewriting offline…");working=true;Buttons();Get<Button>("Rewrite").Content="Writing…";
         try{
             string result=await Task.Run(()=>Engine.Rewrite(text,style));
-            if(id!=version){Status("Draft changed. Rewrite discarded.");return;}
+            if(id!=version){Engine.ClearRewrite();Status("Draft changed. Rewrite discarded.");return;}
             var panel=new DockPanel{Margin=new Thickness(16)};
             var preview=new Window{Owner=win,Icon=win.Icon,Title=sentenceReview?"Review sentence rewrite":"Review local AI output",Width=720,Height=570,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=panel};
             var accept=Btn("Use this version",()=>preview.DialogResult=true);
@@ -235,9 +235,13 @@ partial class Editor {
         }catch(FileNotFoundException){Status("Missing Nemotron model. See THIRD-PARTY.md for the file to place in AI.");}
         catch(InvalidDataException){Status("Model checksum mismatch. Replace the Nemotron file before trying again.");}
         catch{Status("Local rewrite failed. Verify the AI folder and try a shorter selection.");}
-        finally{working=false;Get<Button>("Rewrite").Content="Rewrite locally";Buttons();}
+        finally{working=false;Label("AiStatus",contextual?"Nemotron · Offline":"Automatic AI paused");Get<Button>("Rewrite").Content="Rewrite locally";Buttons();}
     }
 }
+
+
+
+
 
 
 

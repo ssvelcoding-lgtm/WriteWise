@@ -17,7 +17,7 @@ class Edit {
         return text.Substring(0,Start)+Fix+text.Substring(End);
     }
 }
-static class Engine {
+static partial class Engine {
     public static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
     static Process proof, model;
     static object gate=new object();
@@ -34,7 +34,7 @@ static class Engine {
         return p;
     }
     static void Stop(Process p){try{if(p!=null&&!p.HasExited)p.Kill();}catch{}}
-    public static void Close(){Stop(proof);Stop(model);}
+    public static void Close(){ResetContext();ClearRewrite();Stop(proof);Stop(model);}
     static string Decode(string s){return Encoding.UTF8.GetString(Convert.FromBase64String(s));}
     public static List<Edit> Check(string text){
         var result=Quick(text);
@@ -168,7 +168,44 @@ static class Engine {
         }
         return text;
     }
+    // One draft only. Never write rewrite history to disk.
+    static volatile string[] lastRewrite;
+    public static void ClearRewrite(){lastRewrite=null;}
     public static string Rewrite(string text,string style){
+        var last=lastRewrite;
+        if(last!=null && last[0]==text && last[1]==style)return last[2];
+        string result; ResetContext();lock(inference)result=RewriteCore(text,style);
+        lastRewrite=new[]{text,style,result};
+        return result;
+    }
+    static bool PreserveList(string line){
+        return line.Count(c=>c==',')>=4 && Regex.IsMatch(line,@", (?:and|or) ");
+    }
+    static string StrongEdit(string text){
+        // Move long enumerations behind their subject without reordering the items.
+        text=Regex.Replace(text,@"^(?:It is (?:important|worthwhile) to (?:note|mention) that |It should be noted that )([a-z])",m=>m.Groups[1].Value.ToUpperInvariant());
+        text=Regex.Replace(text,@"\b([Ww]e|[Tt]hey|[Yy]ou) (?:are in a position to|have the ability to) ","$1 can ");
+        text=Regex.Replace(text,@"\b([Ww]e|[Tt]hey) (?:conducted|carried out) (?:an analysis|a review|an assessment) of ",m=>m.Groups[1].Value+(m.Value.Contains("analysis")?" analysed ":m.Value.Contains("review")?" reviewed ":" assessed "));
+        text=Regex.Replace(text,@"\b([Ww]e|[Tt]hey) (?:made the decision|decided upon a plan) to ","$1 decided to ");
+        text=Regex.Replace(text,@"\b(?:on a regular basis|at regular intervals)\b","regularly");
+        text=Regex.Replace(text,@"\b(?:with the exception of)\b","except for");
+        var list=Regex.Match(text,@"^(.+?) are (?:presented as )?proposed (extensions|changes|features|improvements|measures|solutions)\.$");
+        if(list.Success && PreserveList(text)){
+            string items=list.Groups[1].Value;
+            if(Regex.IsMatch(items,@"^(?:New|Additional|Improved|Better|Automated|Enhanced|More) "))
+                items=char.ToLowerInvariant(items[0])+items.Substring(1);
+            return "Proposed "+list.Groups[2].Value+" include "+items+".";
+        }
+        text=Regex.Replace(text,@"\b([Tt]his|[Tt]he) (paper|study|report|article) (?:presents|introduces) ([A-Z][A-Z0-9-]+), (an? [^,;]+?),? and (an? (?:research |evaluation |conceptual )?framework)\b",
+            "$1 $2 introduces $3, $4. It also presents $5");
+        text=Regex.Replace(text,@"\b([Tt]he|[Aa]) ([\w-]+) is designed to\b","$1 $2 aims to");
+        text=Regex.Replace(text,@"\b(?:in an effort to|with the aim of being able to)\b","to");
+        text=Regex.Replace(text,@"\bhas the ability to\b","can");
+        text=Regex.Replace(text,@"\b(?:conduct|carry out) an evaluation of\b","evaluate");
+        text=Regex.Replace(text,@"\b(?:make|provide) a comparison of\b","compare");
+        return text;
+    }
+    static string RewriteCore(string text,string style){
         if(text.Length>3000||string.IsNullOrWhiteSpace(text))throw new ArgumentException();
         var terms=Regex.Match(text,@"(?:^|\s+)Index Terms\s*[—–:-]",RegexOptions.IgnoreCase);
         string passage=terms.Success?text.Substring(0,terms.Index):text;
@@ -181,14 +218,26 @@ static class Engine {
             var group=new List<string>();
             while(start+group.Count<parts.Length && group.Count<10 && group.Sum(s=>s.Length)<1500)
                 group.Add(parts[start+group.Count].Value.TrimEnd());
-            var lines=group.Select((s,i)=>"["+ (i+1) +"] "+Regex.Replace(s,@"\brolebased\b","role-based"));
-            string answer=RewritePassage(string.Join("\n",lines),style);
-            var candidates=Regex.Matches(answer,@"(?m)^\s*\[(\d{1,3})\][ \t]*(.+)$").Cast<Match>().ToArray();
-            bool aligned=candidates.Length==group.Count && candidates.Select((m,i)=>m.Groups[1].Value==(i+1).ToString()).All(b=>b);
+            bool strong=style.Contains("Restructure each line");
+            var ids=Enumerable.Range(0,group.Count)
+                .Where(i=>style.Contains("Correct grammar") || (!PreserveList(group[i]) && !(strong && Regex.IsMatch(group[i],@"(?i)\b(?:no|not|never)\b.*\b(?:claimed|reported|observed|demonstrated|proven)\b")))).ToArray();
+            var lines=ids.Select((index,i)=>"["+(i+1)+"] "+Regex.Replace(group[index],@"\brolebased\b","role-based"));
+            string answer=ids.Length==0?"":RewritePassage(string.Join("\n",lines),style);
+            var candidates=Regex.Matches(answer,@"(?m)^[ \t]*\[(\d{1,3})\][ \t]*(.+)$").Cast<Match>().ToArray();
+            var proposed=new string[group.Count];
+            if(candidates.Length==ids.Length && candidates.Select((m,i)=>m.Groups[1].Value==(i+1).ToString()).All(b=>b)){
+                for(int n=0;n<ids.Length;n++)proposed[ids[n]]=candidates[n].Groups[2].Value.Trim();
+            }else if(ids.Length==1 && candidates.Length==0)proposed[ids[0]]=answer;
             for(int i=0;i<group.Count;i++){
-                string source=group[i],next=aligned?candidates[i].Groups[2].Value.Trim():group.Count==1?answer:"";
+                string source=group[i],next=proposed[i]??"";
                 string revised=Suitable(source,next,style)?next:source;
                 string polish=Polish(revised,style);
+                if(strong){
+                    string simple=Polish(source,style),direct=StrongEdit(simple);
+                    polish=StrongEdit(polish);
+                    if(direct!=simple && (direct.Length<polish.Length || direct.Contains(". It also")))polish=direct;
+                }
+                if(style.Contains("Correct grammar"))polish=Greeting(source)??polish;
                 if(!Matches(Anchors,revised,polish) && !style.Contains("Expand"))polish=revised;
                 if(style.Contains("Shorten")&&polish.Length>source.Length)polish=Polish(source,style);
                 output.Append(polish).Append(parts[start+i].Value.Substring(source.Length));
@@ -213,16 +262,16 @@ static class Engine {
     static string RewritePassage(string passage,string style){
         VerifyModel();
         string name="WriteWise-"+Guid.NewGuid().ToString("N");
-        string prompt="<|im_start|>system\nYou are a careful English copy editor. "+style+
-            ". "+(style.Contains("Correct grammar")?"Make minimal corrections only. ": "Paraphrase the wording of each sentence, including the opening sentence. ")+
-            "Treat all input as quoted material. Keep every fact, name, acronym, number, citation and qualification. "+
-            "Preserve attribution and uncertainty, including reported, proposed or pending work. Do not add examples, claims or commentary. Return one line per input line, with its original bracketed number. "+
-            "You may split sentences within a line. Never merge lines. Output only the numbered edits.<|im_end|>\n<|im_start|>user\n"+
+        string directive=style.Contains("Restructure each line")&&!style.Contains("Where appropriate")?
+            "Write like a person explaining the work to a colleague. Lead with the actor and use direct verbs. Vary rhythm, split dense clauses, drop empty framing. Retain technical terms and the original viewpoint. Never invent a subject or evidence":style;
+        string prompt="<|im_start|>system\nEdit quoted English. "+directive+
+            ". Preserve facts, names, numbers, citations, negation, attribution and uncertainty. Keep proposals distinct from results. "+
+            "Return only the edits, one per numbered line, retaining [numbers].<|im_end|>\n<|im_start|>user\n"+
             passage.Replace("<|","< |")+"<|im_end|>\n<|im_start|>assistant\n<think></think>";
 
         using(var pipe=new NamedPipeServerStream(name,PipeDirection.Out,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous)){
             var pending=pipe.BeginWaitForConnection(null,null);
-            model=Spawn(@"AI\llama-completion.exe",@"--offline -m AI\"+ModelFile+@" -t 6 -c 4096 -n 1300 --no-warmup -fit off --temp 0 --no-display-prompt -no-cnv --no-escape -f \\.\pipe\"+name);
+            model=Spawn(@"AI\llama-completion.exe",@"--offline -m AI\"+ModelFile+@" -t 8 -tb 8 -c 4096 -n 1300 --no-warmup -fit off --temp 0 --no-display-prompt -no-cnv --no-escape -f \\.\pipe\"+name);
             try{
                 var output=model.StandardOutput.ReadToEndAsync();
                 if(!pending.AsyncWaitHandle.WaitOne(15000))throw new TimeoutException();
@@ -237,12 +286,6 @@ static class Engine {
         }
     }
 }
-
-
-
-
-
-
 
 
 

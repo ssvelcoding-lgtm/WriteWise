@@ -25,7 +25,7 @@ partial class Editor {
         if(args.Contains("--fixture")){Fixture();return;}
         if(args.Contains("--test")){Test();return;}
         using(var mutex=new Mutex(false,@"Local\WriteCraft.Desktop.1.0.1")){
-            try{if(!mutex.WaitOne(0)){MessageBox.Show("WriteWise is already running. Press Ctrl + Alt + E or double-click its tray icon.");return;}}catch(AbandonedMutexException){}
+            try{if(!mutex.WaitOne(0)){MessageBox.Show("WriteWise is already running. Double-click its tray icon to see the active shortcuts.");return;}}catch(AbandonedMutexException){}
             try{var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};new Editor().Run();}finally{Engine.Close();}
         }
     }
@@ -48,6 +48,19 @@ partial class Editor {
             Assert(ui.draft.Text=="We is ready to share teh report.","Undo");
             ui.delay.Stop();
             File.AppendAllText(log,"PASS Editor, quick checks, accept, undo\n");
+            var usage=new Edit{Kind="Usage"};
+            Assert(ui.Score("Usage")==1,"Accept ranking");
+            ui.Feedback(usage,-1);Assert(ui.Score("Usage")==0,"Dismiss ranking");
+            Assert(!Engine.Eligible("password is 12345")&&!Engine.Eligible("test@example.com"),"Sensitive input");
+            Assert(Engine.Context("I going home now.",0,()=>false)==null,"Stale check");
+            var greeting=Engine.Context("hr may, how re you",0,()=>true);
+            Assert(greeting!=null&&greeting.Fix=="Hi May, how are you?","Name preservation");
+            var typo=Engine.Context("I left my keys over their.",6,()=>true);
+            Assert(typo!=null&&typo.Kind=="AI grammar"&&typo.Apply("Test. I left my keys over their.")=="Test. I left my keys over there.","Contextual typo");
+            var fragment=Engine.Context("She going to school yesterday.",0,()=>true);
+            Assert(fragment!=null&&fragment.Fix.Contains("went to school yesterday"),"Fragment");
+            Assert(Engine.Context("The report is ready.",0,()=>true)==null,"Correct control");
+            File.AppendAllText(log,"PASS Ranking, sensitive input, stale check, greeting, contextual typo, fragment and clean control\n");
             var found=Engine.Check("She go to the offiice yesterday.");
             Assert(!Engine.Basic&&found.Any(x=>x.Old=="go")&&found.Any(x=>x.Old=="offiice"),"LanguageTool");
             var unicode=Engine.Check("🙂 Test.\r\nShe go to the offiice.");
@@ -102,6 +115,8 @@ partial class Editor {
         File.AppendAllText(log,"PASS UI Automation read, password exclusion, update, stale edit refusal\n");
     }
 }
+
+
 
 
 

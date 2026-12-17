@@ -21,7 +21,32 @@ partial class Editor {
     Process allowed;
     bool busy;
     int epoch;
-    string hint="Ctrl + Alt + W   Review field       Ctrl + Alt + L   Toggle live checking       Ctrl + Alt + E   Show editor";
+    string hint="";
+    readonly System.Collections.Generic.Dictionary<char,string> bindings=new System.Collections.Generic.Dictionary<char,string>();
+    readonly string[] actions={"Review field","Toggle live checking","Show editor"};
+    string ShortcutText(string separator){
+        return string.Join(separator,"WLE".Select((key,i)=>actions[i]+"   "+(bindings.ContainsKey(key)?bindings[key]:"Unavailable")));
+    }
+    void RegisterMissing(){
+        var h=new WindowInteropHelper(win).Handle;
+        int error=0;
+        foreach(char key in "WLE"){
+            if(bindings.ContainsKey(key))continue;
+            uint alternate=(uint)(0x77+"WLE".IndexOf(key));
+            foreach(uint[] option in new[]{new uint[]{3,key},new uint[]{7,key},new uint[]{3,alternate},new uint[]{6,alternate}}){
+                if(Target.RegisterHotKey(h,key,option[0]|0x4000,option[1])){
+                    bindings[key]=(option[0]==3?"Ctrl + Alt + ":option[0]==7?"Ctrl + Alt + Shift + ":"Ctrl + Shift + ")+
+                        (option[1]==key?key.ToString():"F"+(option[1]-111));
+                    break;
+                }
+                error=Marshal.GetLastWin32Error();
+                if(error==5)break;
+            }
+        }
+        hint=ShortcutText("       ");
+        if(bindings.Count<3)hint+="   (Windows error "+error+"). Open Shortcuts to retry.";
+        if(allowed==null)Label("Live",hint);
+    }
     [DllImport("user32.dll")]static extern int GetWindowLong(IntPtr h,int index);
     [DllImport("user32.dll")]static extern int SetWindowLong(IntPtr h,int index,int value);
     async void Schedule(bool live){
@@ -38,23 +63,12 @@ partial class Editor {
     void Hotkeys(){
         var h=new WindowInteropHelper(win).Handle;
         HwndSource.FromHwnd(h).AddHook(Receive);
-        string missing="";
-        foreach(char key in "WLE"){
-            if(!Target.RegisterHotKey(h,key,0x4003,key))missing+=" "+key;
-        }
-        if(missing!=""){
-            foreach(char key in "WLE")Target.UnregisterHotKey(h,key);
-            missing="";
-            foreach(char key in "WLE")if(!Target.RegisterHotKey(h,key,0x4007,key))missing+=" "+key;
-            hint=hint.Replace("Ctrl + Alt","Ctrl + Alt + Shift");
-            if(missing!="")hint+="  Unavailable:"+missing;
-        }
-        Label("Live",hint);
-        win.Closed+=(s,e)=>{foreach(char key in "WLE")Target.UnregisterHotKey(h,key);};
+        RegisterMissing();
+        win.Closed+=(s,e)=>{foreach(char key in bindings.Keys)Target.UnregisterHotKey(h,key);};
         timer.Tick+=(s,e)=>Tick();
     }
     IntPtr Receive(IntPtr h,int msg,IntPtr key,IntPtr l,ref bool handled){
-        if(msg!=0x312)return IntPtr.Zero;
+        if(msg!=0x312||!bindings.ContainsKey((char)key.ToInt32()))return IntPtr.Zero;
         handled=true;
         var w=Target.GetForegroundWindow();
         if(key.ToInt32()=='E')Show();
@@ -82,7 +96,7 @@ partial class Editor {
     void StartLive(IntPtr w){
         try{
             int pid=Target.Owner(w);
-            if(pid==Process.GetCurrentProcess().Id){Status("Use Ctrl + Alt + L while the other application has focus.");return;}
+            if(pid==Process.GetCurrentProcess().Id){Status("Use the live shortcut while the other application has focus.");return;}
             var p=Process.GetProcessById(pid);
             Show();if(MessageBox.Show(win,"Check focused text fields in "+p.ProcessName+" while you type? This includes other windows of this process. Sensitive fields may be mislabeled. Use only in trusted writing apps.\n\nUse Stop live in the editor or tray to stop checking.","WriteWise • Enable live checking",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             if(p.HasExited)return;win.Hide();
@@ -92,7 +106,7 @@ partial class Editor {
         }catch{StopLive();}
     }
     void StopLive(){
-        epoch++;timer.Stop();allowed=null;HideBadge();seen=null;
+        liveGeneration++;epoch++;timer.Stop();allowed=null;HideBadge();seen=null;
         Label("Live",hint);Get<Button>("Pause").IsEnabled=false;
         if(!quitting)Notify("Live checking stopped.");
     }
@@ -169,23 +183,26 @@ partial class Editor {
                 var t=await Task.Run(()=>Target.Read(w,true));
                 if(token!=epoch||w!=Target.GetForegroundWindow())return;
                 if(t==null){HideBadge();seen=null;Label("Live","Live enabled · Focus a supported, nonempty field.");return;}
-                if(seen==null||seen.Original!=t.Original||seen.Window!=t.Window){
+                bool changed=seen==null||seen.Original!=t.Original||seen.Window!=t.Window;
+                int pos=0;
+                if(changed){
+                    if(seen!=null&&seen.Window==t.Window){
+                        while(pos<seen.Original.Length&&pos<t.Original.Length&&seen.Original[pos]==t.Original[pos])pos++;
+                        pos=Math.Min(pos,Math.Max(0,t.Original.Length-1));
+                    }else Engine.ResetContext();
                     HideBadge();seen=null;
-                    var found=await Task.Run(()=>Engine.Check(t.Original));
+                    liveGeneration++;var found=await Task.Run(()=>Engine.Check(t.Original));
                     if(token!=epoch||w!=Target.GetForegroundWindow())return;
                     last=found.Where(x=>x.Kind!="Spelling"||!dictionary.Contains(x.Old)).ToArray();
                 }
                 var marks=await Task.Run(()=>Marks(t,last));
                 var fresh=await Task.Run(()=>Target.Read(w,true));
                 if(token!=epoch||fresh==null||fresh.Original!=t.Original||fresh.Bounds!=t.Bounds||w!=Target.GetForegroundWindow()){HideBadge();seen=null;return;}
-                seen=fresh;Display(fresh,last.Length,marks);
+                seen=fresh;if(changed)QueueLive(fresh,pos);Display(fresh,last.Length,marks);
                 string status="Live in "+fresh.App+"   ·   "+last.Length+" suggestions   ·   "+marks.Length+" underlines";
                 if(Get<TextBlock>("Live").Text!=status)Label("Live",status);
             }finally{busy=false;}
         }catch{HideBadge();seen=null;}
     }
 }
-
-
-
 
