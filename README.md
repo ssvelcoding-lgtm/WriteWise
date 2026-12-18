@@ -1,6 +1,19 @@
 # WriteWise 1.2.0 for Windows x64
 
-WriteWise checks US English in an offline desktop editor and in supported applications through Windows UI Automation. Extract the entire portable package to a short path such as C:\Tools\WriteWise. Double-click WriteWise.exe. Keep AI, Runtime, LanguageTool-6.6 and Source beside it. The portable package includes the local engines and model. No account, API key, cloud service or installation is required. The executable is unsigned.
+WriteWise checks US English in an offline Windows editor and in supported applications through Windows UI Automation. The desktop app includes local AI rewriting. The separate browser demo offers quick, rule-based proofreading.
+
+## Try the browser demo
+
+1. Choose **Code → Download ZIP** on GitHub and extract the source archive.
+2. Open `Browser/index.html` in a desktop browser and click **Try sample**.
+
+No installation, extension, or model download is needed. See the [browser companion guide](Browser/README.md).
+
+## Download for Windows x64
+
+Open the [WriteWise v1.2.0 release](https://github.com/ssvelcoding-lgtm/WriteWise/releases/tag/v1.2.0). Under **Assets**, download both numbered Windows archive parts (`.zip.001` and `.zip.002`) and `Extract-WriteWise.cmd`. Save all three in the same folder, then follow the release’s extraction and checksum instructions. The automatic **Source code (zip)** download is not the Windows package.
+
+After extraction, open `WriteWise.exe` and keep the `AI`, `Runtime`, `LanguageTool-6.6`, and `Source` folders beside it. The Windows package includes the local engines and model and runs offline without an account or API key. The executable and extraction helper are unsigned.
 
 ## Contextual checks and priorities
 
